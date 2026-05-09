@@ -1,0 +1,80 @@
+{
+  "name": "Sistema de Adopción Inteligente",
+  "description": "Monitorea el score de adopción de comunidades en onboarding, identifica brechas por funcionalidad y automatiza correos de activación vía HubSpot.",
+  "type": "frontend",
+  "capabilities": ["frontend", "api", "cron"],
+  "visibility": "public",
+  "owner": "maximiliano.pena@comunidadfeliz.cl",
+  "publicAuth": false,
+  "project_info": {
+    "summary": "Herramienta de Customer Success para elevar el score de adopción de comunidades en onboarding desde el promedio actual (71 pts) hacia la meta de 80 pts.",
+    "problem": "Sin visibilidad sobre cuáles funcionalidades tienen score 0, el equipo CS no puede actuar a tiempo ni medir si sus intervenciones tienen efecto real.",
+    "what_it_does": "1) Consulta BigQuery directamente para obtener scores por funcionalidad por comunidad. 2) Identifica comunidades en riesgo. 3) Envía correos personalizados vía HubSpot con links a la Academia LMS. 4) Mide el impacto de cada correo en los 7 días posteriores (atribución).",
+    "target_users": ["Customer Success", "Onboarding"],
+    "key_features": [
+      "Dashboard de 4 KPIs: adopción, Academia LMS, retención y atribución",
+      "Consulta directa a BigQuery — sin Looker Studio",
+      "Identificación de comunidades con score 0 por funcionalidad (GGCC, Pagos, Reservas, etc.)",
+      "Campañas de email personalizadas vía HubSpot API",
+      "Mapeo de funcionalidades → módulos Academia LMS",
+      "Tracking de atribución de impacto a 7 días (cron diario)"
+    ],
+    "architecture": "Next.js 15 + React 19 + Supabase + Tailwind v4 + BigQuery REST API + HubSpot API",
+    "dependencies": ["Supabase", "BigQuery", "HubSpot"],
+    "status": "active",
+    "tags": ["customer-success", "onboarding", "adopcion", "bigquery", "hubspot", "kpis"]
+  },
+  "supabase": {
+    "rls_enabled": true,
+    "migration": "migrations/001_initial.sql",
+    "storage": "migrations/storage.json",
+    "schema": "adopcion_inteligente"
+  },
+  "endpoints": {
+    "health": "/api/health",
+    "metrics_menu": "/api/metrics/menu",
+    "metrics": "/api/metrics",
+    "kpis": "/api/adopcion/kpis",
+    "comunidades": "/api/adopcion/comunidades",
+    "campana": "/api/adopcion/campana"
+  },
+  "env_required": [
+    "BQ_PROJECT_ID",
+    "BQ_ADOPCION_DATASET",
+    "BQ_ADOPCION_TABLE",
+    "HUBSPOT_API_KEY",
+    "HUBSPOT_EMAIL_TEMPLATE_ID"
+  ],
+  "sidebar_nav": [
+    {
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "icon": "trending-up"
+    },
+    {
+      "label": "Comunidades",
+      "path": "/dashboard/comunidades",
+      "icon": "home"
+    },
+    {
+      "label": "Campañas",
+      "path": "/dashboard/campanas",
+      "icon": "mail"
+    }
+  ],
+  "crons": [
+    {
+      "name": "snapshot-bq",
+      "description": "Toma snapshot diario de BigQuery y lo guarda en Supabase (caché)",
+      "schedule": "0 6 * * *",
+      "endpoint": "/api/cron/snapshot-bq"
+    },
+    {
+      "name": "atribucion-7d",
+      "description": "Mide el delta de score 7 días después de cada campaña de email enviada",
+      "schedule": "0 8 * * *",
+      "endpoint": "/api/cron/atribucion-7d"
+    }
+  ],
+  "area": "Customer Success"
+}
